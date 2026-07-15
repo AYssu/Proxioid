@@ -4,16 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -40,12 +35,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Create
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,7 +61,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.proxioid.app.ProxioidApp
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
@@ -143,49 +137,6 @@ private fun ConfigListView(
 
     val logListState = rememberLazyListState()
 
-    // Storage permission
-    fun hasStoragePermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Environment.isExternalStorageManager()
-        } else {
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    var hasStoragePermissionState by remember { mutableStateOf(hasStoragePermission()) }
-    val storagePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        hasStoragePermissionState = hasStoragePermission()
-    }
-
-    fun requestStoragePermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = android.net.Uri.parse("package:${context.packageName}")
-                }
-                storagePermissionLauncher.launch(intent)
-            } catch (_: Exception) {
-                val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                storagePermissionLauncher.launch(intent)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        hasStoragePermissionState = hasStoragePermission()
-    }
-
-    // Battery optimization
-    fun isIgnoringBatteryOptimizations(): Boolean {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return pm.isIgnoringBatteryOptimizations(context.packageName)
-    }
-
-    var isBatteryOptimized by remember { mutableStateOf(isIgnoringBatteryOptimizations()) }
-
     LaunchedEffect(logs.size) {
         if (logs.isNotEmpty()) {
             logListState.animateScrollToItem(logs.size - 1)
@@ -199,7 +150,7 @@ private fun ConfigListView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回"
                         )
                     }
@@ -207,7 +158,7 @@ private fun ConfigListView(
                 actions = {
                     IconButton(onClick = { showAddDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = MiuixIcons.Add,
                             contentDescription = "新增配置"
                         )
                     }
@@ -248,48 +199,6 @@ private fun ConfigListView(
                     Text("释放二进制")
                 }
             }
-
-            HorizontalDivider()
-
-            // Storage Permission
-            BasicComponent(
-                title = "存储权限",
-                summary = if (hasStoragePermissionState) "已授权 · /storage/emulated/0/Proxioid/example/" else "未授权，无法读取网页文件",
-                endActions = {
-                    if (!hasStoragePermissionState) {
-                        TextButton(
-                            text = "授权",
-                            onClick = { requestStoragePermission() }
-                        )
-                    }
-                }
-            )
-
-            HorizontalDivider()
-
-            // Battery Optimization
-            BasicComponent(
-                title = "后台常驻",
-                summary = if (isBatteryOptimized) "已加入白名单，后台不会被杀" else "未加入白名单，后台可能被系统杀死",
-                endActions = {
-                    if (!isBatteryOptimized) {
-                        TextButton(
-                            text = "设置",
-                            onClick = {
-                                try {
-                                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                        data = Uri.parse("package:${context.packageName}")
-                                    }
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                    context.startActivity(intent)
-                                }
-                            }
-                        )
-                    }
-                }
-            )
 
             HorizontalDivider()
 
@@ -355,7 +264,7 @@ private fun ConfigListView(
                         startAction = {
                             if (isActive) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = MiuixIcons.Ok,
                                     contentDescription = "当前选中",
                                     modifier = Modifier.size(20.dp),
                                     tint = MiuixTheme.colorScheme.primary
@@ -374,7 +283,7 @@ private fun ConfigListView(
                                 }
                                 IconButton(onClick = { viewModel.openConfig(entry.id) }) {
                                     Icon(
-                                        imageVector = Icons.Default.Create,
+                                        imageVector = MiuixIcons.Create,
                                         contentDescription = "编辑",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -474,7 +383,7 @@ private fun ConfigListView(
                             ) {
                                 if (selectionMode) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = MiuixIcons.Ok,
                                         contentDescription = null,
                                         tint = if (index in selectedLogs) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceVariant,
                                         modifier = Modifier.width(20.dp)
@@ -512,7 +421,7 @@ private fun ConfigListView(
                 showAddDialog = false
             }) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = MiuixIcons.Close,
                     contentDescription = "取消"
                 )
             }
@@ -524,7 +433,7 @@ private fun ConfigListView(
                 showAddDialog = false
             }) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = MiuixIcons.Ok,
                     contentDescription = "确定",
                     tint = MiuixTheme.colorScheme.primary
                 )
@@ -646,7 +555,7 @@ private fun ConfigEditView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回"
                         )
                     }

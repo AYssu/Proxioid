@@ -19,10 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Share
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -78,7 +78,7 @@ fun LogViewerScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回"
                         )
                     }
@@ -93,13 +93,13 @@ fun LogViewerScreen(
                         context.startActivity(android.content.Intent.createChooser(shareIntent, "分享日志"))
                     }) {
                         Icon(
-                            imageVector = Icons.Default.Share,
+                            imageVector = MiuixIcons.Share,
                             contentDescription = "分享"
                         )
                     }
                     IconButton(onClick = { viewModel.clear() }) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = MiuixIcons.Delete,
                             contentDescription = "清空"
                         )
                     }

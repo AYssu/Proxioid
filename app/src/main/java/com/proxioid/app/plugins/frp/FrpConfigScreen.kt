@@ -3,10 +3,6 @@ package com.proxioid.app.plugins.frp
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -32,12 +28,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Check
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -123,14 +119,6 @@ private fun ConfigListView(
     val frpState by viewModel.frpState.collectAsState()
     val logs by viewModel.logs.collectAsState()
 
-    // Battery optimization
-    fun isIgnoringBatteryOptimizations(): Boolean {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return pm.isIgnoringBatteryOptimizations(context.packageName)
-    }
-
-    var isBatteryOptimized by remember { mutableStateOf(isIgnoringBatteryOptimizations()) }
-
     var showAddDialog by remember { mutableStateOf(false) }
     var newConfigName by remember { mutableStateOf("") }
 
@@ -150,7 +138,7 @@ private fun ConfigListView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回"
                         )
                     }
@@ -158,7 +146,7 @@ private fun ConfigListView(
                 actions = {
                     IconButton(onClick = { showAddDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = MiuixIcons.Add,
                             contentDescription = "新增配置"
                         )
                     }
@@ -199,32 +187,6 @@ private fun ConfigListView(
                     Text("释放二进制")
                 }
             }
-
-            HorizontalDivider()
-
-            // Battery Optimization
-            BasicComponent(
-                title = "后台常驻",
-                summary = if (isBatteryOptimized) "已加入白名单，后台不会被杀" else "未加入白名单，后台可能被系统杀死",
-                endActions = {
-                    if (!isBatteryOptimized) {
-                        TextButton(
-                            text = "设置",
-                            onClick = {
-                                try {
-                                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                        data = Uri.parse("package:${context.packageName}")
-                                    }
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                    context.startActivity(intent)
-                                }
-                            }
-                        )
-                    }
-                }
-            )
 
             HorizontalDivider()
 
@@ -289,7 +251,7 @@ private fun ConfigListView(
                         startAction = {
                             if (isActive) {
                                 Icon(
-                                    imageVector = Icons.Default.Add,
+                                    imageVector = MiuixIcons.Add,
                                     contentDescription = "当前选中",
                                     modifier = Modifier.size(20.dp),
                                     tint = MiuixTheme.colorScheme.primary
@@ -308,7 +270,7 @@ private fun ConfigListView(
                                 }
                                 IconButton(onClick = { viewModel.openConfig(entry.id) }) {
                                     Icon(
-                                        imageVector = Icons.Default.Create,
+                                        imageVector = MiuixIcons.Create,
                                         contentDescription = "编辑",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -386,7 +348,7 @@ private fun ConfigListView(
                 showAddDialog = false
             }) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = MiuixIcons.Close,
                     contentDescription = "取消"
                 )
             }
@@ -398,7 +360,7 @@ private fun ConfigListView(
                 showAddDialog = false
             }) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = MiuixIcons.Ok,
                     contentDescription = "确定",
                     tint = MiuixTheme.colorScheme.primary
                 )
@@ -464,7 +426,7 @@ private fun ConfigEditView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回"
                         )
                     }

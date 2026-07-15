@@ -1,26 +1,15 @@
 package com.proxioid.app.ui.navigation
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.compose.material.icons.filled.Extension
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import com.proxioid.app.features.about.AboutScreen
 import com.proxioid.app.features.home.HomeScreen
 import com.proxioid.app.features.logs.LogViewerScreen
@@ -32,11 +21,13 @@ import com.proxioid.app.plugins.nginx.NginxConfigScreen
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Settings
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     data object Home : Screen("home", "首页", Icons.Default.Home)
     data object Plugins : Screen("plugins", "插件", Icons.Default.Extension)
-    data object Settings : Screen("settings", "设置", Icons.Default.Settings)
+    data object Settings : Screen("settings", "设置", MiuixIcons.Settings)
 }
 
 sealed class DetailScreen(val route: String, val title: String) {
@@ -53,21 +44,16 @@ val bottomNavRoutes = setOf(
     Screen.Settings.route,
 )
 
-private const val TRANSITION_DURATION = 250
-
 @Composable
 fun ProxioidApp() {
-    val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
+    val backStack = remember { mutableStateListOf<Any>(Screen.Home) }
 
-    val showBottomBar = currentDestination?.route in bottomNavRoutes
+    val currentKey = backStack.lastOrNull()
+    val showBottomBar = when (currentKey) {
+        is Screen -> currentKey.route in bottomNavRoutes
+        else -> false
+    }
 
-    val navigationEventDispatcherOwner = rememberNavigationEventDispatcherOwner(parent = null)
-
-    CompositionLocalProvider(
-        LocalNavigationEventDispatcherOwner provides navigationEventDispatcherOwner
-    ) {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -76,14 +62,21 @@ fun ProxioidApp() {
                         NavigationBarItem(
                             icon = screen.icon,
                             label = screen.title,
-                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                            selected = currentKey == screen,
                             onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                                if (currentKey != screen) {
+                                    // Atomic stack replacement: pop to root + add new tab in one snapshot
+                                    Snapshot.withMutableSnapshot {
+                                        val rootIndex = backStack.indexOfFirst { it is Screen }
+                                        if (rootIndex >= 0) {
+                                            while (backStack.size > rootIndex + 1) {
+                                                backStack.removeLast()
+                                            }
+                                        }
+                                        if (backStack.lastOrNull() != screen) {
+                                            backStack.add(screen)
+                                        }
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
                                 }
                             }
                         )
@@ -92,98 +85,62 @@ fun ProxioidApp() {
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Home.route,
-            enterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { it / 3 },
-                    animationSpec = tween(TRANSITION_DURATION)
-                ) + fadeIn(animationSpec = tween(TRANSITION_DURATION))
+        NavDisplay(
+            backStack = backStack,
+            onBack = {
+                if (backStack.size > 1) {
+                    backStack.removeLast()
+                }
             },
-            exitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { -it / 3 },
-                    animationSpec = tween(TRANSITION_DURATION)
-                ) + fadeOut(animationSpec = tween(TRANSITION_DURATION))
-            },
-            popEnterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { -it / 3 },
-                    animationSpec = tween(TRANSITION_DURATION)
-                ) + fadeIn(animationSpec = tween(TRANSITION_DURATION))
-            },
-            popExitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { it / 3 },
-                    animationSpec = tween(TRANSITION_DURATION)
-                ) + fadeOut(animationSpec = tween(TRANSITION_DURATION))
-            }
-        ) {
-            // Bottom nav tabs — use the same popUpTo pattern for all
-            composable(Screen.Home.route) {
-                HomeScreen(
-                    contentPadding = innerPadding,
-                    onNavigateToPlugins = {
-                        navController.navigate(Screen.Plugins.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
+        ) { key ->
+            when (key) {
+                is Screen.Home -> NavEntry(key) {
+                    HomeScreen(
+                        contentPadding = innerPadding,
+                        onNavigateToPlugins = {
+                            backStack.add(Screen.Plugins)
                         }
-                    }
-                )
-            }
-            composable(Screen.Plugins.route) {
-                PluginsScreen(
-                    contentPadding = innerPadding,
-                    onPluginClick = { pluginRoute ->
-                        navController.navigate(pluginRoute)
-                    }
-                )
-            }
-            composable(Screen.Settings.route) {
-                SettingsScreen(
-                    contentPadding = innerPadding,
-                    onNavigateToAbout = {
-                        navController.navigate(DetailScreen.About.route)
-                    },
-                    onNavigateToLogs = {
-                        navController.navigate(DetailScreen.LogViewer.route)
-                    }
-                )
-            }
-
-            // Detail screens
-            composable(DetailScreen.AdbEnhance.route) {
-                AdbEnhanceScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(DetailScreen.FrpConfig.route) {
-                FrpConfigScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(DetailScreen.About.route) {
-                AboutScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(DetailScreen.NginxConfig.route) {
-                NginxConfigScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(DetailScreen.LogViewer.route) {
-                LogViewerScreen(
-                    onBack = { navController.popBackStack() }
-                )
+                    )
+                }
+                is Screen.Plugins -> NavEntry(key) {
+                    PluginsScreen(
+                        contentPadding = innerPadding,
+                        onPluginClick = { pluginRoute ->
+                            when (pluginRoute) {
+                                "plugin/adb" -> backStack.add(DetailScreen.AdbEnhance)
+                                "plugin/frp" -> backStack.add(DetailScreen.FrpConfig)
+                                "plugin/nginx" -> backStack.add(DetailScreen.NginxConfig)
+                                else -> backStack.add(Screen.Home)
+                            }
+                        }
+                    )
+                }
+                is Screen.Settings -> NavEntry(key) {
+                    SettingsScreen(
+                        contentPadding = innerPadding,
+                        onNavigateToAbout = { backStack.add(DetailScreen.About) },
+                        onNavigateToLogs = { backStack.add(DetailScreen.LogViewer) }
+                    )
+                }
+                is DetailScreen.AdbEnhance -> NavEntry(key) {
+                    AdbEnhanceScreen(onBack = { backStack.removeLastOrNull() })
+                }
+                is DetailScreen.FrpConfig -> NavEntry(key) {
+                    FrpConfigScreen(onBack = { backStack.removeLastOrNull() })
+                }
+                is DetailScreen.NginxConfig -> NavEntry(key) {
+                    NginxConfigScreen(onBack = { backStack.removeLastOrNull() })
+                }
+                is DetailScreen.About -> NavEntry(key) {
+                    AboutScreen(onBack = { backStack.removeLastOrNull() })
+                }
+                is DetailScreen.LogViewer -> NavEntry(key) {
+                    LogViewerScreen(onBack = { backStack.removeLastOrNull() })
+                }
+                else -> NavEntry(Unit) { HomeScreen(contentPadding = innerPadding, onNavigateToPlugins = {}) }
             }
         }
     }
-    } // CompositionLocalProvider
 }
 
 val bottomNavItems = listOf(

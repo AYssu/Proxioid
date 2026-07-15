@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +28,8 @@ import com.proxioid.app.ui.theme.StatusRunning
 import com.proxioid.app.ui.theme.StatusStopped
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Stop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -126,7 +127,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = if (runningCount > 0) Icons.Default.PlayArrow else Icons.Default.Stop,
+                            imageVector = if (runningCount > 0) MiuixIcons.Play else Icons.Default.Stop,
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
                             tint = if (runningCount > 0) StatusRunning else StatusStopped
