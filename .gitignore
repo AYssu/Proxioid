@@ -1,0 +1,12 @@
+# Added by code-review-graph
+.code-review-graph/
+/build/
+/frp
+/nginx_build
+/nginx-android
+/scripts
+/.claude
+/.idea
+/.mcp.json
+CLAUDE.md
+/docs/
