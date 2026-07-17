@@ -19,3 +19,4 @@ app/build/intermediates/mapping/
 /lsp_example
 *.keystore
 .mimocode/
+.gradle/

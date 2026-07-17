@@ -22,8 +22,8 @@ class MainActivity : ComponentActivity() {
         if (index == 0) return context
 
         val locale = when (index) {
-            1 -> Locale("en")
-            2 -> Locale("zh", "CN")
+            1 -> Locale.forLanguageTag("en")
+            2 -> Locale.forLanguageTag("zh-CN")
             else -> return context
         }
         val config = Configuration(context.resources.configuration)
