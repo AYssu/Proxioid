@@ -1,14 +1,8 @@
 package com.proxioid.app.features.settings
 
+import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.os.PowerManager
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,17 +15,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.hjq.permissions.XXPermissions
+import com.hjq.permissions.permission.dangerous.PostNotificationsPermission
+import com.hjq.permissions.permission.special.ManageExternalStoragePermission
+import com.hjq.permissions.permission.special.RequestIgnoreBatteryOptimizationsPermission
+import com.proxioid.app.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -48,6 +50,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val GroupShape = RoundedCornerShape(16.dp)
 
+private const val PREF_NAME = "app_settings"
+private const val KEY_LANGUAGE = "language"
+
+fun getLanguageIndex(context: Context): Int {
+    val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+    return prefs.getInt(KEY_LANGUAGE, 0)
+}
+
+fun setLanguage(context: Context, index: Int) {
+    val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+    prefs.edit().putInt(KEY_LANGUAGE, index).apply()
+    (context as? Activity)?.recreate()
+}
+
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
@@ -57,50 +73,57 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var isDarkMode by remember { mutableStateOf(false) }
+    var languageIndex by remember { mutableIntStateOf(getLanguageIndex(context)) }
 
-    // Storage permission
-    fun hasStoragePermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Environment.isExternalStorageManager()
-        } else {
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
+    val storagePermission = remember { ManageExternalStoragePermission() }
+    var hasStoragePermissionState by remember {
+        mutableStateOf(XXPermissions.isGrantedPermission(context, storagePermission))
     }
-
-    var hasStoragePermissionState by remember { mutableStateOf(hasStoragePermission()) }
-    val storagePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        hasStoragePermissionState = hasStoragePermission()
-    }
-
     fun requestStoragePermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = Uri.parse("package:${context.packageName}")
+        XXPermissions.with(context)
+            .permission(storagePermission)
+            .request(object : com.hjq.permissions.OnPermissionCallback {
+                override fun onPermissionResult(grantedList: MutableList<com.hjq.permissions.permission.base.IPermission>, deniedList: MutableList<com.hjq.permissions.permission.base.IPermission>) {
+                    hasStoragePermissionState = deniedList.isEmpty()
                 }
-                storagePermissionLauncher.launch(intent)
-            } catch (_: Exception) {
-                val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                storagePermissionLauncher.launch(intent)
-            }
-        }
+            })
     }
 
-    // Battery optimization
-    fun isIgnoringBatteryOptimizations(): Boolean {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return pm.isIgnoringBatteryOptimizations(context.packageName)
+    val batteryPermission = remember { RequestIgnoreBatteryOptimizationsPermission() }
+    var isBatteryOptimized by remember {
+        mutableStateOf(XXPermissions.isGrantedPermission(context, batteryPermission))
+    }
+    fun requestIgnoreBattery() {
+        XXPermissions.with(context)
+            .permission(batteryPermission)
+            .request(object : com.hjq.permissions.OnPermissionCallback {
+                override fun onPermissionResult(grantedList: MutableList<com.hjq.permissions.permission.base.IPermission>, deniedList: MutableList<com.hjq.permissions.permission.base.IPermission>) {
+                    isBatteryOptimized = deniedList.isEmpty()
+                }
+            })
     }
 
-    var isBatteryOptimized by remember { mutableStateOf(isIgnoringBatteryOptimizations()) }
+    val notificationPermission = remember { PostNotificationsPermission() }
+    var hasNotificationPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                XXPermissions.isGrantedPermission(context, notificationPermission)
+            } else true
+        )
+    }
+    fun requestNotificationPermission() {
+        XXPermissions.with(context)
+            .permission(notificationPermission)
+            .request(object : com.hjq.permissions.OnPermissionCallback {
+                override fun onPermissionResult(grantedList: MutableList<com.hjq.permissions.permission.base.IPermission>, deniedList: MutableList<com.hjq.permissions.permission.base.IPermission>) {
+                    hasNotificationPermission = deniedList.isEmpty()
+                }
+            })
+    }
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(title = "设置")
+            SmallTopAppBar(title = stringResource(R.string.settings))
         }
     ) { scaffoldPadding ->
         Column(
@@ -120,10 +143,10 @@ fun SettingsScreen(
                     .background(MiuixTheme.colorScheme.surface)
             ) {
                 OverlayDropdownPreference(
-                    title = "主题",
-                    items = listOf("浅色", "深色"),
+                    title = stringResource(R.string.theme),
+                    items = listOf(stringResource(R.string.light), stringResource(R.string.dark)),
                     selectedIndex = if (isDarkMode) 1 else 0,
-                    summary = if (isDarkMode) "深色" else "浅色",
+                    summary = if (isDarkMode) stringResource(R.string.dark) else stringResource(R.string.light),
                     startAction = {
                         Icon(
                             imageVector = MiuixIcons.Theme,
@@ -132,6 +155,19 @@ fun SettingsScreen(
                         )
                     },
                     onSelectedIndexChange = { isDarkMode = it == 1 }
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                OverlayDropdownPreference(
+                    title = stringResource(R.string.language),
+                    items = listOf(stringResource(R.string.follow_system), "English", "简体中文"),
+                    selectedIndex = languageIndex,
+                    summary = listOf(stringResource(R.string.follow_system), "English", "简体中文")[languageIndex],
+                    onSelectedIndexChange = { index ->
+                        languageIndex = index
+                        setLanguage(context, index)
+                    }
                 )
             }
 
@@ -145,22 +181,30 @@ fun SettingsScreen(
                     .background(MiuixTheme.colorScheme.surface)
             ) {
                 BasicComponent(
-                    title = "ADB 端口",
-                    summary = "默认: 5555",
+                    title = stringResource(R.string.notification_permission),
+                    summary = if (hasNotificationPermission) stringResource(R.string.notification_granted) else stringResource(R.string.notification_not_granted),
                     startAction = {
                         Icon(
-                            imageVector = Icons.Default.Terminal,
+                            imageVector = Icons.Default.Notifications,
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
+                    },
+                    endActions = {
+                        if (!hasNotificationPermission) {
+                            TextButton(
+                                text = stringResource(R.string.authorize),
+                                onClick = { requestNotificationPermission() }
+                            )
+                        }
                     }
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                 BasicComponent(
-                    title = "存储权限",
-                    summary = if (hasStoragePermissionState) "已授权" else "未授权，无法读取设备存储",
+                    title = stringResource(R.string.storage_permission),
+                    summary = if (hasStoragePermissionState) stringResource(R.string.storage_granted) else stringResource(R.string.storage_not_granted),
                     startAction = {
                         Icon(
                             imageVector = MiuixIcons.Folder,
@@ -171,7 +215,7 @@ fun SettingsScreen(
                     endActions = {
                         if (!hasStoragePermissionState) {
                             TextButton(
-                                text = "授权",
+                                text = stringResource(R.string.authorize),
                                 onClick = { requestStoragePermission() }
                             )
                         }
@@ -181,8 +225,8 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                 BasicComponent(
-                    title = "后台免杀",
-                    summary = if (isBatteryOptimized) "已加入白名单" else "未加入白名单，后台可能被系统杀死",
+                    title = stringResource(R.string.background_protection),
+                    summary = if (isBatteryOptimized) stringResource(R.string.background_whitelisted) else stringResource(R.string.background_not_whitelisted),
                     startAction = {
                         Icon(
                             imageVector = Icons.Default.Shield,
@@ -193,18 +237,8 @@ fun SettingsScreen(
                     endActions = {
                         if (!isBatteryOptimized) {
                             TextButton(
-                                text = "设置",
-                                onClick = {
-                                    try {
-                                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                            data = Uri.parse("package:${context.packageName}")
-                                        }
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                        context.startActivity(intent)
-                                    }
-                                }
+                                text = stringResource(R.string.authorize),
+                                onClick = { requestIgnoreBattery() }
                             )
                         }
                     }
@@ -221,8 +255,8 @@ fun SettingsScreen(
                     .background(MiuixTheme.colorScheme.surface)
             ) {
                 BasicComponent(
-                    title = "日志",
-                    summary = "查看应用运行日志",
+                    title = stringResource(R.string.logs),
+                    summary = stringResource(R.string.logs_summary),
                     onClick = onNavigateToLogs,
                     startAction = {
                         Icon(
@@ -243,8 +277,8 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                 BasicComponent(
-                    title = "关于",
-                    summary = "v1.0.0",
+                    title = stringResource(R.string.about),
+                    summary = stringResource(R.string.version),
                     onClick = onNavigateToAbout,
                     startAction = {
                         Icon(

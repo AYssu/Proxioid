@@ -101,10 +101,12 @@ class FrpService(
                 val obj = arr.getJSONObject(i)
                 val id = obj.getString("id")
                 val name = obj.getString("name")
+                val configMode = obj.optString("configMode", "visual")
                 val configFile = File(configsDir, "$id.toml")
                 if (configFile.exists()) {
-                    val config = parseConfig(configFile.readText())
-                    entries.add(FrpConfigEntry(id, name, config))
+                    val rawContent = configFile.readText()
+                    val config = parseConfig(rawContent)
+                    entries.add(FrpConfigEntry(id, name, config, configMode, rawContent))
                 }
             }
             entries
@@ -139,19 +141,31 @@ class FrpService(
         try {
             if (!configsDir.exists()) configsDir.mkdirs()
             val configFile = File(configsDir, "${entry.id}.toml")
-            configFile.writeText(generateToml(entry.config))
+            // Save raw content if in file mode, otherwise generate from structured config
+            val content = if (entry.configMode == "file" && entry.rawContent.isNotBlank()) {
+                entry.rawContent
+            } else {
+                generateToml(entry.config)
+            }
+            configFile.writeText(content)
             val index = loadIndex()
             val arr = index.getJSONArray("entries")
             var found = false
             for (i in 0 until arr.length()) {
                 if (arr.getJSONObject(i).getString("id") == entry.id) {
                     arr.getJSONObject(i).put("name", entry.name)
+                    arr.getJSONObject(i).put("configMode", entry.configMode)
                     found = true
                     break
                 }
             }
             if (!found) {
-                arr.put(JSONObject().put("id", entry.id).put("name", entry.name))
+                arr.put(
+                    JSONObject()
+                        .put("id", entry.id)
+                        .put("name", entry.name)
+                        .put("configMode", entry.configMode)
+                )
             }
             saveIndex(index)
             true
@@ -444,7 +458,9 @@ data class FrpState(
 data class FrpConfigEntry(
     val id: String,
     val name: String,
-    val config: FrpConfig
+    val config: FrpConfig,
+    val configMode: String = "visual", // "visual" | "file"
+    val rawContent: String = ""        // raw TOML content for file mode
 )
 
 data class FrpConfig(

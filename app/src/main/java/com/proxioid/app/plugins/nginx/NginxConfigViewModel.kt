@@ -107,6 +107,49 @@ class NginxConfigViewModel(
         _editingConfig.value = entry.copy(content = content)
     }
 
+    fun updateNginxConfig(nginxConfig: NginxConfig) {
+        val entry = _editingConfig.value ?: return
+        val content = nginxConfig.generateConf(
+            logsDir = nginxService.logsDirPath,
+            confDir = nginxService.confDirPath,
+            nginxDir = nginxService.nginxDirPath
+        )
+        _editingConfig.value = entry.copy(nginxConfig = nginxConfig, content = content)
+    }
+
+    fun generateContentFromVisual(): String {
+        val entry = _editingConfig.value ?: return ""
+        return entry.nginxConfig.generateConf(
+            logsDir = nginxService.logsDirPath,
+            confDir = nginxService.confDirPath,
+            nginxDir = nginxService.nginxDirPath
+        )
+    }
+
+    fun switchConfigMode(mode: String) {
+        val entry = _editingConfig.value ?: return
+        if (mode == entry.configMode) return
+
+        if (mode == "visual") {
+            // File → Visual: parse content back to structured fields
+            val nginxConfig = try { parseNginxConf(entry.content) } catch (_: Exception) { NginxConfig() }
+            val content = nginxConfig.generateConf(
+                logsDir = nginxService.logsDirPath,
+                confDir = nginxService.confDirPath,
+                nginxDir = nginxService.nginxDirPath
+            )
+            _editingConfig.value = entry.copy(configMode = mode, nginxConfig = nginxConfig, content = content)
+        } else {
+            // Visual → File: ensure content is generated from current visual fields
+            val content = entry.nginxConfig.generateConf(
+                logsDir = nginxService.logsDirPath,
+                confDir = nginxService.confDirPath,
+                nginxDir = nginxService.nginxDirPath
+            )
+            _editingConfig.value = entry.copy(configMode = mode, content = content)
+        }
+    }
+
     fun saveEditingConfig() {
         val entry = _editingConfig.value ?: return
         viewModelScope.launch {

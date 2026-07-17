@@ -37,6 +37,11 @@ class NginxService(
     private val configsDir get() = File(nginxDir, "configs")
     private val indexFile get() = File(nginxDir, "configs.json")
 
+    // Public paths for ViewModel config generation
+    val nginxDirPath: String get() = nginxDir.absolutePath
+    val confDirPath: String get() = confDir.absolutePath
+    val logsDirPath: String get() = logsDir.absolutePath
+
     private val prefs: SharedPreferences by lazy {
         context.getSharedPreferences("nginx_state", Context.MODE_PRIVATE)
     }
@@ -82,9 +87,16 @@ class NginxService(
                 val obj = arr.getJSONObject(i)
                 val id = obj.getString("id")
                 val name = obj.getString("name")
+                val configMode = obj.optString("configMode", "visual")
                 val configFile = File(configsDir, "$id.conf")
                 if (configFile.exists()) {
-                    entries.add(NginxConfigEntry(id, name, configFile.readText()))
+                    val content = configFile.readText()
+                    val nginxConfig = if (configMode == "visual") {
+                        try { parseNginxConf(content) } catch (_: Exception) { NginxConfig() }
+                    } else {
+                        NginxConfig()
+                    }
+                    entries.add(NginxConfigEntry(id, name, content, nginxConfig, configMode))
                 }
             }
             entries
@@ -103,10 +115,22 @@ class NginxService(
         }
     }
 
-    suspend fun createConfig(name: String): NginxConfigEntry = withContext(Dispatchers.IO) {
+    suspend fun createConfig(
+        name: String,
+        configMode: String = "visual",
+        nginxConfig: NginxConfig = NginxConfig()
+    ): NginxConfigEntry = withContext(Dispatchers.IO) {
         val id = UUID.randomUUID().toString()
-        val content = generateDefaultConf()
-        val entry = NginxConfigEntry(id, name, content)
+        val content = if (configMode == "visual") {
+            nginxConfig.generateConf(
+                logsDir = logsDir.absolutePath,
+                confDir = confDir.absolutePath,
+                nginxDir = nginxDir.absolutePath
+            )
+        } else {
+            generateDefaultConf()
+        }
+        val entry = NginxConfigEntry(id, name, content, nginxConfig, configMode)
         saveConfigEntry(entry)
         val index = loadIndex()
         if (index.getJSONArray("entries").length() == 1) {
@@ -126,12 +150,18 @@ class NginxService(
             for (i in 0 until arr.length()) {
                 if (arr.getJSONObject(i).getString("id") == entry.id) {
                     arr.getJSONObject(i).put("name", entry.name)
+                    arr.getJSONObject(i).put("configMode", entry.configMode)
                     found = true
                     break
                 }
             }
             if (!found) {
-                arr.put(JSONObject().put("id", entry.id).put("name", entry.name))
+                arr.put(
+                    JSONObject()
+                        .put("id", entry.id)
+                        .put("name", entry.name)
+                        .put("configMode", entry.configMode)
+                )
             }
             saveIndex(index)
             true
@@ -231,9 +261,13 @@ http {
     access_log ${logsDir.absolutePath}/access.log;
     error_log  ${logsDir.absolutePath}/error.log;
 
-    client_body_temp_path ${nginxDir}/temp/client_body;
     proxy_temp_path       ${nginxDir}/temp/proxy;
-
+    client_body_temp_path ${nginxDir}/temp/client_body;
+    fastcgi_temp_path     ${nginxDir}/temp/fastcgi;
+    proxy_temp_path       ${nginxDir}/temp/proxy;
+    scgi_temp_path        ${nginxDir}/temp/scgi;
+    uwsgi_temp_path       ${nginxDir}/temp/uwsgi; 
+    
     server {
         listen 8080;
         server_name localhost;

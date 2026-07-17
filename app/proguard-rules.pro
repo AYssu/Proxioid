@@ -15,3 +15,11 @@
 -keepnames class * extends android.os.Parcelable
 -keep class androidx.navigation.** { *; }
 -dontwarn androidx.navigation.**
+
+# libxposed API 102
+-dontwarn io.github.libxposed.annotation.**
+-dontwarn io.github.libxposed.api.error.**
+-adaptresourcefilecontents META-INF/xposed/java_init.list
+-keep,allowoptimization,allowobfuscation public class * extends io.github.libxposed.api.XposedModule {
+    public <init>();
+}

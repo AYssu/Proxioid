@@ -20,6 +20,15 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("release.keystore")
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "proxioid123"
+            keyAlias = System.getenv("KEY_ALIAS") ?: "proxioid"
+            keyPassword = System.getenv("KEY_PASSWORD") ?: "proxioid123"
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = true
@@ -36,6 +45,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -96,6 +106,17 @@ dependencies {
 
     // Core
     implementation("androidx.core:core-ktx:1.19.0")
+
+    // libsu - root shell
+    implementation("com.github.topjohnwu.libsu:core:6.0.0")
+
+    // XXPermissions - permission request framework
+    implementation("com.github.getActivity:XXPermissions:28.3")
+
+    // libxposed API 102 (compile-only — provided by LSPosed at runtime)
+    compileOnly("io.github.libxposed:api:102.0.0")
+    // libxposed service — needed for XposedServiceHelper
+    implementation("io.github.libxposed:service:102.0.0")
 
     // Testing
     testImplementation("junit:junit:4.13.2")

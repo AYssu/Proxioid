@@ -11,3 +11,11 @@
 CLAUDE.md
 /docs/
 /app/build
+# R8 mapping files
+app/build/intermediates/mapping/
+**/mapping.txt
+**/mapping/
+/adb_example
+/lsp_example
+*.keystore
+.mimocode/

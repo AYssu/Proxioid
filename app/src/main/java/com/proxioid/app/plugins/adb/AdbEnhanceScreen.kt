@@ -1,5 +1,6 @@
 package com.proxioid.app.plugins.adb
 
+import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.proxioid.app.ProxioidApp
+import com.proxioid.app.R
+import com.proxioid.app.xposed.AdbSystemHooks
+import com.proxioid.app.xposed.XposedStatus
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -38,28 +43,28 @@ fun AdbEnhanceScreen(
     viewModel: AdbEnhanceViewModel = run {
         val context = LocalContext.current
         val app = context.applicationContext as ProxioidApp
-        AdbEnhanceViewModel(app.container.adbService, app.container.adbEnhancePlugin)
+        AdbEnhanceViewModel(app as Application, app.container.adbService, app.container.adbEnhancePlugin)
     }
 ) {
     val isAdbEnabled by viewModel.isAdbEnabled.collectAsState()
     val adbPort by viewModel.adbPort.collectAsState()
+    val hasRoot by viewModel.hasRoot.collectAsState()
+    val xposedInfo by viewModel.xposedInfo.collectAsState()
+    val pairingCode by viewModel.pairingCode.collectAsState()
     val deviceInfo by viewModel.deviceInfo.collectAsState()
     val commandResult by viewModel.commandResult.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    var portInput by remember { mutableStateOf(adbPort.toString()) }
+    var portInput by remember { mutableStateOf("") }
     var commandInput by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
             SmallTopAppBar(
-                title = "ADB 增强",
+                title = stringResource(R.string.adb_enhance),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = "返回"
-                        )
+                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -74,10 +79,23 @@ fun AdbEnhanceScreen(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Pairing Code
+            BasicComponent(
+                title = stringResource(R.string.pairing_code),
+                summary = if (pairingCode.isNotEmpty()) pairingCode else stringResource(R.string.pairing_code_summary),
+                endActions = {
+                    Button(onClick = { viewModel.refreshPairingCode() }) {
+                        Text(stringResource(R.string.refresh))
+                    }
+                }
+            )
+
+            HorizontalDivider()
+
             // ADB Toggle
             BasicComponent(
-                title = "无线 ADB",
-                summary = if (isAdbEnabled) "已开启" else "已关闭",
+                title = stringResource(R.string.wireless_adb),
+                summary = if (isAdbEnabled) stringResource(R.string.enabled) else stringResource(R.string.disabled),
                 endActions = {
                     Switch(
                         checked = isAdbEnabled,
@@ -89,13 +107,32 @@ fun AdbEnhanceScreen(
 
             HorizontalDivider()
 
-            // Status
+            // WiFi Info
             BasicComponent(
-                title = "当前状态",
-                summary = "端口: $adbPort",
+                title = stringResource(R.string.wifi_info),
+                summary = if (AdbSystemHooks.isWifiConnected) {
+                    "${AdbSystemHooks.currentSsid} (${AdbSystemHooks.currentIp})"
+                } else {
+                    stringResource(R.string.wifi_not_connected)
+                },
                 endActions = {
                     Text(
-                        text = if (isAdbEnabled) "运行中" else "已停止",
+                        text = if (AdbSystemHooks.isWifiConnected) stringResource(R.string.connected) else stringResource(R.string.disconnected),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = if (AdbSystemHooks.isWifiConnected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                }
+            )
+
+            HorizontalDivider()
+
+            // Status
+            BasicComponent(
+                title = stringResource(R.string.current_status),
+                summary = if (adbPort.isNotEmpty()) "${stringResource(R.string.port)}: $adbPort" else stringResource(R.string.not_running),
+                endActions = {
+                    Text(
+                        text = if (isAdbEnabled) stringResource(R.string.running) else stringResource(R.string.stopped),
                         style = MiuixTheme.textStyles.footnote2,
                         color = if (isAdbEnabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
@@ -104,29 +141,36 @@ fun AdbEnhanceScreen(
 
             HorizontalDivider()
 
-            // Port Configuration
+            // Fixed Port Configuration
             BasicComponent(
-                title = "端口配置",
+                title = stringResource(R.string.fixed_port),
+                summary = stringResource(R.string.fixed_port_summary),
                 bottomAction = {
-                    TextField(
-                        value = portInput,
-                        onValueChange = { portInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = "端口号"
-                    )
+                    Column {
+                        TextField(
+                            value = portInput,
+                            onValueChange = { portInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = stringResource(R.string.port_number_hint)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                portInput.toIntOrNull()?.let { port ->
+                                    if (port in 1024..65535) {
+                                        viewModel.setFixedPort(port)
+                                        portInput = ""
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading && hasRoot
+                        ) {
+                            Text(stringResource(R.string.apply_fixed_port))
+                        }
+                    }
                 }
             )
-
-            Button(
-                onClick = {
-                    portInput.toIntOrNull()?.let { port ->
-                        viewModel.setPort(port)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("应用端口")
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
             HorizontalDivider()
@@ -134,14 +178,14 @@ fun AdbEnhanceScreen(
             // Device Info
             deviceInfo?.let { info ->
                 BasicComponent(
-                    title = "设备信息",
+                    title = stringResource(R.string.device_info),
                     bottomAction = {
                         Column {
-                            InfoRow("品牌", info.brand)
-                            InfoRow("型号", info.model)
-                            InfoRow("设备", info.device)
-                            InfoRow("Android 版本", info.androidVersion)
-                            InfoRow("SDK 版本", info.sdkVersion.toString())
+                            InfoRow(stringResource(R.string.brand), info.brand)
+                            InfoRow(stringResource(R.string.model), info.model)
+                            InfoRow(stringResource(R.string.device), info.device)
+                            InfoRow(stringResource(R.string.android_version), info.androidVersion)
+                            InfoRow(stringResource(R.string.sdk_version), info.sdkVersion.toString())
                         }
                     }
                 )
@@ -150,45 +194,45 @@ fun AdbEnhanceScreen(
 
             // Command Execution
             BasicComponent(
-                title = "命令执行",
+                title = stringResource(R.string.command_executor),
                 bottomAction = {
                     Column {
                         TextField(
                             value = commandInput,
                             onValueChange = { commandInput = it },
                             modifier = Modifier.fillMaxWidth(),
-                            label = "输入命令"
+                            label = stringResource(R.string.input_command)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = { viewModel.executeCommand(commandInput) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("执行")
+                            Text(stringResource(R.string.execute))
                         }
 
                         commandResult?.let { result ->
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "输出:",
+                                text = stringResource(R.string.output),
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                             Text(
-                                text = result.output.ifEmpty { "(无输出)" },
+                                text = result.output.ifEmpty { stringResource(R.string.no_output) },
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurface
                             )
                             if (result.error.isNotEmpty()) {
                                 Text(
-                                    text = "错误:",
+                                    text = stringResource(R.string.error),
                                     style = MiuixTheme.textStyles.footnote1,
                                     color = MiuixTheme.colorScheme.error
                                 )
                                 Text(
                                     text = result.error,
                                     style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.error
+                                color = MiuixTheme.colorScheme.error
                                 )
                             }
                         }

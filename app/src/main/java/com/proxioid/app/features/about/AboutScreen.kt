@@ -15,7 +15,9 @@ import top.yukonga.miuix.kmp.icon.extended.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.proxioid.app.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -32,12 +34,12 @@ fun AboutScreen(
     Scaffold(
         topBar = {
             SmallTopAppBar(
-                title = "关于",
+                title = stringResource(R.string.about),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = MiuixIcons.Back,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -68,7 +70,7 @@ fun AboutScreen(
                 color = MiuixTheme.colorScheme.onSurface
             )
             Text(
-                text = "v1.0.0",
+                text = stringResource(R.string.version),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
@@ -77,16 +79,16 @@ fun AboutScreen(
 
             // Description
             BasicComponent(
-                title = "项目描述",
-                summary = "Proxioid 是一个基于 Kotlin + Jetpack Compose 的 Android 工具应用，采用小米 HyperOS 设计风格，提供插件化架构，支持 ADB 增强和 FRP 远程配置等功能。"
+                title = stringResource(R.string.project_description),
+                summary = stringResource(R.string.project_intro)
             )
 
             HorizontalDivider()
 
             // License
             BasicComponent(
-                title = "开源许可",
-                summary = "MIT License"
+                title = stringResource(R.string.open_source_license),
+                summary = "Apache License 2.0"
             )
 
             Spacer(modifier = Modifier.height(8.dp))

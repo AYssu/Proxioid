@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Proxioid</string>
+    <string name="xposed_module_name">Proxioid</string>
+    <string name="xposed_module_description">Remote work &amp; mobile productivity powerhouse. Turn your Android device into a portable dev gateway with wireless ADB, intranet traversal, and reverse proxy — break LAN boundaries and develop efficiently from anywhere.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="theme">Theme</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="follow_system">Follow System</string>
+    <string name="adb_port">ADB Port</string>
+    <string name="adb_port_default">Default: 5555</string>
+    <string name="storage_permission">Storage Permission</string>
+    <string name="storage_granted">Granted</string>
+    <string name="storage_not_granted">Not granted, unable to read device storage</string>
+    <string name="authorize">Authorize</string>
+    <string name="background_protection">Background Protection</string>
+    <string name="background_whitelisted">Added to whitelist</string>
+    <string name="background_not_whitelisted">Not whitelisted, may be killed by system</string>
+    <string name="logs">Logs</string>
+    <string name="logs_summary">View application logs</string>
+    <string name="about">About</string>
+    <string name="version">v1.0.0</string>
+
+    <!-- Home -->
+    <string name="xposed">Xposed</string>
+    <string name="activated">Activated</string>
+    <string name="pending_restart">Pending Restart</string>
+    <string name="not_detected">Not Detected</string>
+    <string name="root">Root</string>
+    <string name="root_obtained">Obtained</string>
+    <string name="root_not_obtained">Not Obtained</string>
+    <string name="plugins">Plugins</string>
+    <string name="running">Running</string>
+    <string name="restart_hint">Module enabled but not active. Please restart the app in LSPosed or reboot your device.</string>
+    <string name="home_description">Remote work &amp; mobile productivity powerhouse — wireless ADB, intranet traversal, reverse proxy. Turn your Android into a portable dev gateway</string>
+    <string name="installed">Installed</string>
+    <string name="running_plugins">Running Plugins</string>
+    <string name="view_all_plugins">View All Plugins</string>
+    <string name="view_all_plugins_summary">Manage and configure all plugins</string>
+
+    <!-- ADB Enhance -->
+    <string name="adb_enhance">ADB Enhance</string>
+    <string name="pairing_code">Pairing Code</string>
+    <string name="pairing_code_summary">Auto-captured after pairing in system settings</string>
+    <string name="refresh">Refresh</string>
+    <string name="wireless_adb">Wireless ADB</string>
+    <string name="enabled">Enabled</string>
+    <string name="disabled">Disabled</string>
+    <string name="current_status">Current Status</string>
+    <string name="not_running">Not Running</string>
+    <string name="stopped">Stopped</string>
+    <string name="fixed_port">Fixed Port</string>
+    <string name="fixed_port_summary">Set a fixed port for easy connection</string>
+    <string name="apply_fixed_port">Apply Fixed Port</string>
+    <string name="device_info">Device Info</string>
+    <string name="brand">Brand</string>
+    <string name="model">Model</string>
+    <string name="device">Device</string>
+    <string name="android_version">Android Version</string>
+    <string name="sdk_version">SDK Version</string>
+    <string name="command_executor">Command Executor</string>
+    <string name="execute">Execute</string>
+    <string name="output">Output:</string>
+    <string name="error">Error:</string>
+    <string name="wifi_info">WiFi Info</string>
+    <string name="wifi_not_connected">WiFi not connected</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="port">Port</string>
+    <string name="port_number_hint">Port number (1024-65535)</string>
+    <string name="input_command">Input command</string>
+    <string name="new_config">New Config</string>
+    <string name="visual_config">Visual Config</string>
+    <string name="config_file">Config File</string>
+    <string name="save_and_apply">Save and Apply</string>
+    <string name="delete_this_config">Delete This Config</string>
+    <string name="preview">Preview</string>
+    <string name="config_name">Config Name</string>
+    <string name="confirm">Confirm</string>
+    <string name="not_set">Not Set</string>
+    <string name="selected_count">%d selected</string>
+    <string name="copied_count">%d copied</string>
+    <string name="proxy_service">Proxy Service</string>
+
+    <!-- Plugins -->
+    <string name="plugin_adb_name">ADB Enhance</string>
+    <string name="plugin_adb_desc">Wireless ADB management, pairing code display, port config</string>
+    <string name="plugin_frp_name">FRP</string>
+    <string name="plugin_frp_desc">Remote FRP server config, start/stop control</string>
+    <string name="plugin_nginx_name">Nginx</string>
+    <string name="plugin_nginx_desc">Local HTTP/HTTPS reverse proxy, static file serving</string>
+
+    <!-- Nginx -->
+    <string name="nginx">Nginx</string>
+    <string name="config_list">Config List (%d)</string>
+    <string name="no_config">No Config</string>
+    <string name="no_config_summary">Tap + in the top right to add config</string>
+    <string name="in_use">In Use</string>
+    <string name="running_log">Running Log</string>
+    <string name="waiting_log">Waiting for log...</string>
+    <string name="waiting_log_summary">Real-time log will appear after startup</string>
+    <string name="add_config">Add Config</string>
+    <string name="listen_port">Listen Port</string>
+    <string name="server_name">Server Name</string>
+    <string name="root_dir">Root Directory</string>
+    <string name="proxy_target">Proxy Target</string>
+    <string name="proxy_target_summary">Empty = static files, filled = reverse proxy</string>
+    <string name="spa_support">SPA Routing Support</string>
+    <string name="spa_support_summary">Enable try_files for single page application routing</string>
+    <string name="security_headers">Security Headers</string>
+    <string name="security_headers_summary">Add X-Content-Type-Options and other security headers</string>
+    <string name="select_all">Select All</string>
+    <string name="copy">Copy</string>
+    <string name="confirm_delete">Confirm Delete</string>
+    <string name="delete_confirm_msg">Are you sure you want to delete config \"%s\"? This action cannot be undone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+
+    <!-- FRP -->
+    <string name="frp">FRP</string>
+    <string name="server_config">Server Config</string>
+    <string name="proxy_config">Proxy Config</string>
+    <string name="operations">Operations</string>
+    <string name="ready">Ready</string>
+    <string name="not_found">Not Found</string>
+    <string name="normal">Normal</string>
+    <string name="missing">Missing</string>
+    <string name="extract_binary">Extract Binary</string>
+    <string name="stop">Stop</string>
+    <string name="start">Start</string>
+    <string name="current_active">Current Active</string>
+    <string name="edit">Edit</string>
+    <string name="edit_config">Edit Config</string>
+    <string name="server_address">Server Address</string>
+    <string name="server_port">Server Port</string>
+    <string name="proxy_name">Proxy Name</string>
+    <string name="proxy_type">Type (tcp/udp)</string>
+    <string name="local_port">Local Port</string>
+    <string name="remote_port">Remote Port</string>
+
+    <!-- Log Viewer -->
+    <string name="log_count">Total %d logs</string>
+    <string name="no_logs">No logs</string>
+    <string name="no_logs_hint">Tap to expand details, long press to copy</string>
+    <string name="back">Back</string>
+    <string name="share">Share</string>
+    <string name="share_logs">Share Logs</string>
+    <string name="clear">Clear</string>
+    <string name="copied">Copied</string>
+
+    <!-- Plugins -->
+    <string name="plugins_list">Plugins</string>
+
+    <!-- About -->
+    <string name="project_description">About</string>
+    <string name="project_intro">Proxioid is an Xposed module built for remote workers and mobile developers. It transforms your Android device into a portable dev gateway with wireless ADB management, FRP intranet traversal, and Nginx reverse proxy — connect and manage remote services from anywhere, unleashing your mobile productivity.</string>
+    <string name="open_source_license">Open Source License</string>
+
+    <!-- Navigation & Screens -->
+    <string name="home">Home</string>
+    <string name="frp_config">FRP Config</string>
+    <string name="frp_binary">FRP Binary</string>
+    <string name="frp_control">FRP Control</string>
+    <string name="nginx_config">Nginx Config</string>
+    <string name="nginx_binary">Nginx Binary</string>
+    <string name="nginx_control">Nginx Control</string>
+    <string name="nginx_listen_port_summary">Port Nginx listens on</string>
+    <string name="nginx_server_name_summary">server_name directive value</string>
+    <string name="no_output">(No output)</string>
+    <string name="notification_permission">Notification Permission</string>
+    <string name="notification_granted">Granted</string>
+    <string name="notification_not_granted">Not granted, foreground service notifications may not show</string>
+</resources>

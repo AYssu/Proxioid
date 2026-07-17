@@ -34,11 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.proxioid.app.ProxioidApp
+import com.proxioid.app.R
 import com.proxioid.app.log.LogEntry
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -64,6 +66,9 @@ fun LogViewerScreen(
     val listState = rememberLazyListState()
     var expandedIndex by remember { mutableStateOf<Int?>(null) }
 
+    val shareLogsText = stringResource(R.string.share_logs)
+    val copiedText = stringResource(R.string.copied)
+
     // Auto-scroll to bottom when new logs arrive
     LaunchedEffect(allLogs.size) {
         if (allLogs.isNotEmpty()) {
@@ -74,12 +79,12 @@ fun LogViewerScreen(
     Scaffold(
         topBar = {
             SmallTopAppBar(
-                title = "日志",
+                title = stringResource(R.string.logs),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = MiuixIcons.Back,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -90,17 +95,17 @@ fun LogViewerScreen(
                             type = "text/plain"
                             putExtra(android.content.Intent.EXTRA_TEXT, text)
                         }
-                        context.startActivity(android.content.Intent.createChooser(shareIntent, "分享日志"))
+                        context.startActivity(android.content.Intent.createChooser(shareIntent, shareLogsText))
                     }) {
                         Icon(
                             imageVector = MiuixIcons.Share,
-                            contentDescription = "分享"
+                            contentDescription = stringResource(R.string.share)
                         )
                     }
                     IconButton(onClick = { viewModel.clear() }) {
                         Icon(
                             imageVector = MiuixIcons.Delete,
-                            contentDescription = "清空"
+                            contentDescription = stringResource(R.string.clear)
                         )
                     }
                 }
@@ -115,7 +120,7 @@ fun LogViewerScreen(
         ) {
             // Log count
             Text(
-                text = "共 ${allLogs.size} 条日志",
+                text = stringResource(R.string.log_count, allLogs.size),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -131,12 +136,12 @@ fun LogViewerScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "暂无日志",
+                            text = stringResource(R.string.no_logs),
                             style = MiuixTheme.textStyles.body1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Text(
-                            text = "点击展开详情，长按复制",
+                            text = stringResource(R.string.no_logs_hint),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
@@ -163,7 +168,7 @@ fun LogViewerScreen(
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 val clip = ClipData.newPlainText("log", entry.formatted())
                                 clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
                             }
                         )
                     }

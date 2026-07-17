@@ -9,17 +9,21 @@ import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.stringResource
+import com.proxioid.app.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,12 +38,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Edit
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,12 +55,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
@@ -69,6 +76,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -136,6 +145,8 @@ private fun ConfigListView(
     var newConfigName by remember { mutableStateOf("") }
 
     val logListState = rememberLazyListState()
+    val copiedCountText = stringResource(R.string.copied_count)
+    val newConfigDefault = stringResource(R.string.new_config)
 
     LaunchedEffect(logs.size) {
         if (logs.isNotEmpty()) {
@@ -146,12 +157,12 @@ private fun ConfigListView(
     Scaffold(
         topBar = {
             SmallTopAppBar(
-                title = "Nginx 配置",
+                title = stringResource(R.string.nginx_config),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = MiuixIcons.Back,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -159,7 +170,7 @@ private fun ConfigListView(
                     IconButton(onClick = { showAddDialog = true }) {
                         Icon(
                             imageVector = MiuixIcons.Add,
-                            contentDescription = "新增配置"
+                            contentDescription = stringResource(R.string.add_config)
                         )
                     }
                 }
@@ -177,14 +188,14 @@ private fun ConfigListView(
 
             // Binary Status
             BasicComponent(
-                title = "Nginx 二进制",
+                title = stringResource(R.string.nginx_binary),
                 summary = buildString {
-                    append(if (hasBinary) "已就绪" else "未找到")
+                    append(if (hasBinary) stringResource(R.string.ready) else stringResource(R.string.not_found))
                     if (version.isNotEmpty()) append(" · $version")
                 },
                 endActions = {
                     Text(
-                        text = if (hasBinary) "正常" else "缺失",
+                        text = if (hasBinary) stringResource(R.string.normal) else stringResource(R.string.missing),
                         style = MiuixTheme.textStyles.footnote2,
                         color = if (hasBinary) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
                     )
@@ -196,7 +207,7 @@ private fun ConfigListView(
                     onClick = { viewModel.extractBinary() },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("释放二进制")
+                    Text(stringResource(R.string.extract_binary))
                 }
             }
 
@@ -204,8 +215,8 @@ private fun ConfigListView(
 
             // Nginx Control
             BasicComponent(
-                title = "Nginx 控制",
-                summary = if (nginxState.isRunning) "运行中" else "已停止",
+                title = stringResource(R.string.nginx_control),
+                summary = if (nginxState.isRunning) stringResource(R.string.running) else stringResource(R.string.stopped),
                 bottomAction = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -220,7 +231,7 @@ private fun ConfigListView(
                                     contentColor = MiuixTheme.colorScheme.onError
                                 )
                             ) {
-                                Text("停止")
+                                Text(stringResource(R.string.stop))
                             }
                         } else {
                             Button(
@@ -228,7 +239,7 @@ private fun ConfigListView(
                                 modifier = Modifier.weight(1f),
                                 colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary()
                             ) {
-                                Text("启动")
+                                Text(stringResource(R.string.start))
                             }
                         }
                     }
@@ -239,65 +250,81 @@ private fun ConfigListView(
 
             // Config List Header
             Text(
-                text = "配置列表 (${configs.size})",
+                text = stringResource(R.string.config_list, configs.size),
                 style = MiuixTheme.textStyles.title3,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(vertical = 12.dp)
             )
 
             if (configs.isEmpty()) {
-                BasicComponent(
-                    title = "暂无配置",
-                    summary = "点击右上角 + 新增配置"
-                )
-            } else {
-                configs.forEach { entry ->
-                    val isActive = entry.id == activeConfigId
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MiuixTheme.colorScheme.surface)
+                ) {
                     BasicComponent(
-                        title = entry.name,
-                        summary = buildString {
-                            // Extract port from config content
-                            val portMatch = Regex("""listen\s+(\d+)""").find(entry.content)
-                            append("port=${portMatch?.groupValues?.get(1) ?: "8080"}")
-                        },
-                        onClick = { viewModel.switchConfig(entry.id) },
-                        startAction = {
-                            if (isActive) {
-                                Icon(
-                                    imageVector = MiuixIcons.Ok,
-                                    contentDescription = "当前选中",
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.primary
-                                )
-                            }
-                        },
-                        endActions = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (isActive) {
-                                    Text(
-                                        text = "使用中",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                }
-                                IconButton(onClick = { viewModel.openConfig(entry.id) }) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Create,
-                                        contentDescription = "编辑",
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
+                        title = stringResource(R.string.no_config),
+                        summary = stringResource(R.string.no_config_summary)
                     )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MiuixTheme.colorScheme.surface)
+                ) {
+                    configs.forEachIndexed { index, entry ->
+                        val isActive = entry.id == activeConfigId
+                        BasicComponent(
+                            title = entry.name,
+                            summary = buildString {
+                                val portMatch = Regex("""listen\s+(\d+)""").find(entry.content)
+                                append("port=${portMatch?.groupValues?.get(1) ?: "8080"}")
+                            },
+                            onClick = { viewModel.switchConfig(entry.id) },
+                            startAction = {
+                                if (isActive) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Ok,
+                                        contentDescription = stringResource(R.string.current_active),
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MiuixTheme.colorScheme.primary
+                                    )
+                                }
+                            },
+                            endActions = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (isActive) {
+                                        Text(
+                                            text = stringResource(R.string.in_use),
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = MiuixTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                    }
+                                    IconButton(onClick = { viewModel.openConfig(entry.id) }) {
+                                        Icon(
+                                            imageVector = MiuixIcons.Edit,
+                                            contentDescription = stringResource(R.string.edit),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                        if (index < configs.lastIndex) {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        }
+                    }
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Real-time Logs
             if (nginxState.isRunning || logs.isNotEmpty()) {
-                HorizontalDivider()
-
                 var selectionMode by remember { mutableStateOf(false) }
                 var selectedLogs by remember { mutableStateOf(setOf<Int>()) }
 
@@ -309,14 +336,14 @@ private fun ConfigListView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (selectionMode) "已选 ${selectedLogs.size} 条" else "运行日志",
+                        text = if (selectionMode) stringResource(R.string.selected_count, selectedLogs.size) else stringResource(R.string.running_log),
                         style = MiuixTheme.textStyles.title3,
                         color = MiuixTheme.colorScheme.onSurface
                     )
                     if (selectionMode) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
-                                text = "全选",
+                                text = stringResource(R.string.select_all),
                                 onClick = {
                                     selectedLogs = if (selectedLogs.size == logs.takeLast(50).size) {
                                         emptySet()
@@ -326,19 +353,19 @@ private fun ConfigListView(
                                 }
                             )
                             TextButton(
-                                text = "复制",
+                                text = stringResource(R.string.copy),
                                 onClick = {
                                     val selected = logs.takeLast(50).filterIndexed { i, _ -> i in selectedLogs }
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     val clip = ClipData.newPlainText("logs", selected.joinToString("\n"))
                                     clipboard.setPrimaryClip(clip)
-                                    Toast.makeText(context, "已复制 ${selected.size} 条", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, copiedCountText.format(selected.size), Toast.LENGTH_SHORT).show()
                                     selectionMode = false
                                     selectedLogs = emptySet()
                                 }
                             )
                             TextButton(
-                                text = "取消",
+                                text = stringResource(R.string.cancel),
                                 onClick = {
                                     selectionMode = false
                                     selectedLogs = emptySet()
@@ -350,8 +377,8 @@ private fun ConfigListView(
 
                 if (logs.isEmpty()) {
                     BasicComponent(
-                        title = "等待日志...",
-                        summary = "启动后将显示实时日志"
+                        title = stringResource(R.string.waiting_log),
+                        summary = stringResource(R.string.waiting_log_summary)
                     )
                 } else {
                     LazyColumn(
@@ -414,7 +441,7 @@ private fun ConfigListView(
     // Add Config BottomSheet
     top.yukonga.miuix.kmp.overlay.OverlayBottomSheet(
         show = showAddDialog,
-        title = "新增配置",
+        title = stringResource(R.string.add_config),
         startAction = {
             IconButton(onClick = {
                 newConfigName = ""
@@ -422,19 +449,19 @@ private fun ConfigListView(
             }) {
                 Icon(
                     imageVector = MiuixIcons.Close,
-                    contentDescription = "取消"
+                    contentDescription = stringResource(R.string.cancel)
                 )
             }
         },
         endAction = {
             IconButton(onClick = {
-                viewModel.addConfig(newConfigName.ifEmpty { "新配置" })
+                viewModel.addConfig(newConfigName.ifEmpty { newConfigDefault })
                 newConfigName = ""
                 showAddDialog = false
             }) {
                 Icon(
                     imageVector = MiuixIcons.Ok,
-                    contentDescription = "确定",
+                    contentDescription = stringResource(R.string.confirm),
                     tint = MiuixTheme.colorScheme.primary
                 )
             }
@@ -464,17 +491,260 @@ private fun ConfigListView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
-                label = "配置名称"
+                label = stringResource(R.string.config_name)
             )
         }
     }
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Layer 2: Config Edit (syntax-highlighted viewer + editor)
+// Layer 2: Config Edit (visual form + file editor)
 // ═══════════════════════════════════════════════════════════════
 
-private fun highlightNginxConf(text: String): androidx.compose.ui.text.AnnotatedString {
+@Composable
+private fun NginxVisualForm(
+    nginxConfig: NginxConfig,
+    onConfigChange: (NginxConfig) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(scrollState)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        // Server section
+        BasicComponent(
+            title = stringResource(R.string.listen_port),
+            summary = stringResource(R.string.nginx_listen_port_summary),
+            endActions = {
+                BasicTextField(
+                    value = nginxConfig.listenPort.toString(),
+                    onValueChange = { port ->
+                        port.toIntOrNull()?.let { onConfigChange(nginxConfig.copy(listenPort = it)) }
+                    },
+                    modifier = Modifier
+                        .width(100.dp)
+                        .background(
+                            color = MiuixTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    textStyle = TextStyle(
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+            }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+        BasicComponent(
+            title = stringResource(R.string.server_name),
+            summary = stringResource(R.string.nginx_server_name_summary),
+            endActions = {
+                BasicTextField(
+                    value = nginxConfig.serverName,
+                    onValueChange = { onConfigChange(nginxConfig.copy(serverName = it)) },
+                    modifier = Modifier
+                        .width(140.dp)
+                        .background(
+                            color = MiuixTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    textStyle = TextStyle(
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize
+                    ),
+                    singleLine = true
+                )
+            }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+        // Site section
+        BasicComponent(
+            title = stringResource(R.string.root_dir),
+            summary = nginxConfig.rootDir.ifBlank { stringResource(R.string.not_set) }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+        BasicComponent(
+            title = stringResource(R.string.proxy_target),
+            summary = stringResource(R.string.proxy_target_summary),
+            endActions = {
+                BasicTextField(
+                    value = nginxConfig.proxyTarget,
+                    onValueChange = { onConfigChange(nginxConfig.copy(proxyTarget = it)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = MiuixTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    textStyle = TextStyle(
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize
+                    ),
+                    singleLine = true,
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (nginxConfig.proxyTarget.isEmpty()) {
+                                Text(
+                                    text = "http://127.0.0.1:3000",
+                                    style = TextStyle(
+                                        color = MiuixTheme.colorScheme.outline,
+                                        fontSize = MiuixTheme.textStyles.body1.fontSize
+                                    )
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+            }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+        // Options section
+        BasicComponent(
+            title = stringResource(R.string.spa_support),
+            summary = stringResource(R.string.spa_support_summary),
+            endActions = {
+                Switch(
+                    checked = nginxConfig.enableSpa,
+                    onCheckedChange = { onConfigChange(nginxConfig.copy(enableSpa = it)) }
+                )
+            }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+        BasicComponent(
+            title = stringResource(R.string.security_headers),
+            summary = stringResource(R.string.security_headers_summary),
+            endActions = {
+                Switch(
+                    checked = nginxConfig.customHeaders,
+                    onCheckedChange = { onConfigChange(nginxConfig.copy(customHeaders = it)) }
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun NginxFileEditor(
+    content: String,
+    onContentChange: (String) -> Unit,
+    isEditing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (isEditing) {
+        val scrollState = rememberScrollState()
+        val hScrollState = rememberScrollState()
+        BasicTextField(
+            value = content,
+            onValueChange = onContentChange,
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .background(
+                    color = MiuixTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .padding(12.dp)
+                .verticalScroll(scrollState)
+                .horizontalScroll(hScrollState),
+            textStyle = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurface
+            ),
+            decorationBox = { innerTextField -> innerTextField() }
+        )
+    } else {
+        val scrollState = rememberScrollState()
+        val hScrollState = rememberScrollState()
+        val lines = content.split("\n")
+        val lineNumberColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.6f)
+        val codeBg = MiuixTheme.colorScheme.surface
+
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .background(
+                    color = codeBg,
+                    shape = RoundedCornerShape(12.dp)
+                )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+                    .horizontalScroll(hScrollState)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .padding(end = 4.dp)
+                ) {
+                    lines.forEachIndexed { index, _ ->
+                        Text(
+                            text = "${index + 1}",
+                            style = TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                color = lineNumberColor
+                            ),
+                            modifier = Modifier.height(18.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 12.dp)
+                        .width(1.dp)
+                        .height(18.dp * lines.size)
+                        .background(MiuixTheme.colorScheme.outline.copy(alpha = 0.2f))
+                )
+
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    lines.forEach { line ->
+                        Text(
+                            text = highlightNginxLine(line),
+                            style = TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.height(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun highlightNginxLine(text: String): androidx.compose.ui.text.AnnotatedString {
     val commentColor = androidx.compose.ui.graphics.Color(0xFF6A9955)
     val directiveColor = androidx.compose.ui.graphics.Color(0xFF569CD6)
     val stringColor = androidx.compose.ui.graphics.Color(0xFFCE9178)
@@ -547,6 +817,8 @@ private fun ConfigEditView(
     var content by remember(entry.id) { mutableStateOf(entry.content) }
     var isEditing by remember(entry.id) { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var configMode by remember(entry.id, entry.configMode) { mutableStateOf(entry.configMode) }
+    var nginxConfig by remember(entry.id) { mutableStateOf(entry.nginxConfig) }
 
     Scaffold(
         topBar = {
@@ -556,15 +828,17 @@ private fun ConfigEditView(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = MiuixIcons.Back,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
                 actions = {
-                    TextButton(
-                        text = if (isEditing) "预览" else "编辑",
-                        onClick = { isEditing = !isEditing }
-                    )
+                    if (configMode == "file") {
+                        TextButton(
+                            text = if (isEditing) stringResource(R.string.preview) else stringResource(R.string.edit),
+                            onClick = { isEditing = !isEditing }
+                        )
+                    }
                 }
             )
         }
@@ -575,65 +849,56 @@ private fun ConfigEditView(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            // Code display / editor
-            if (isEditing) {
-                val scrollState = rememberScrollState()
-                val hScrollState = rememberScrollState()
-                BasicTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(vertical = 8.dp)
-                        .background(
-                            color = MiuixTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(12.dp)
-                        .verticalScroll(scrollState)
-                        .horizontalScroll(hScrollState),
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurface
-                    ),
-                    decorationBox = { innerTextField -> innerTextField() }
-                )
-            } else {
-                val scrollState = rememberScrollState()
-                val hScrollState = rememberScrollState()
-                Text(
-                    text = highlightNginxConf(content),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(vertical = 8.dp)
-                        .background(
-                            color = MiuixTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(12.dp)
-                        .verticalScroll(scrollState)
-                        .horizontalScroll(hScrollState),
-                    style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp
+            // Mode switcher
+            TabRow(
+                tabs = listOf(stringResource(R.string.visual_config), stringResource(R.string.config_file)),
+                selectedTabIndex = if (configMode == "visual") 0 else 1,
+                onTabSelected = { idx ->
+                    val newMode = if (idx == 0) "visual" else "file"
+                    if (newMode != configMode) {
+                        configMode = newMode
+                        viewModel.switchConfigMode(newMode)
+                    }
+                },
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+
+            // Content area
+            when (configMode) {
+                "visual" -> {
+                    NginxVisualForm(
+                        nginxConfig = nginxConfig,
+                        onConfigChange = { newConfig ->
+                            nginxConfig = newConfig
+                            viewModel.updateNginxConfig(newConfig)
+                            content = viewModel.generateContentFromVisual()
+                        },
+                        modifier = Modifier.weight(1f)
                     )
-                )
+                }
+                "file" -> {
+                    NginxFileEditor(
+                        content = content,
+                        onContentChange = { content = it },
+                        isEditing = isEditing,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             // Save / Delete buttons
             Button(
                 onClick = {
-                    viewModel.updateEditingContent(content)
+                    if (configMode == "file") {
+                        viewModel.updateEditingContent(content)
+                    }
                     viewModel.saveEditingConfig()
                     viewModel.switchConfig(entry.id)
                     viewModel.closeConfig()
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("保存并使用")
+                Text(stringResource(R.string.save_and_apply))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -642,7 +907,7 @@ private fun ConfigEditView(
                 onClick = { showDeleteDialog = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("删除此配置")
+                Text(stringResource(R.string.delete_this_config))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -652,7 +917,7 @@ private fun ConfigEditView(
     // Delete Confirm Dialog
     top.yukonga.miuix.kmp.overlay.OverlayDialog(
         show = showDeleteDialog,
-        title = "确认删除",
+        title = stringResource(R.string.confirm_delete),
         onDismissRequest = { showDeleteDialog = false }
     ) {
         Column(
@@ -662,7 +927,7 @@ private fun ConfigEditView(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "确定要删除配置「${entry.name}」吗？此操作不可撤销。",
+                text = stringResource(R.string.delete_confirm_msg, entry.name),
                 style = MiuixTheme.textStyles.body1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
@@ -672,12 +937,12 @@ private fun ConfigEditView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    text = "取消",
+                    text = stringResource(R.string.cancel),
                     onClick = { showDeleteDialog = false }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 TextButton(
-                    text = "删除",
+                    text = stringResource(R.string.delete),
                     onClick = {
                         viewModel.deleteConfig(entry.id)
                         viewModel.closeConfig()

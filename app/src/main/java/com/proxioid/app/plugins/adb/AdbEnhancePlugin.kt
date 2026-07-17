@@ -1,10 +1,10 @@
 package com.proxioid.app.plugins.adb
 
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.filled.Terminal
+import com.proxioid.app.R
 import com.proxioid.app.plugins.Plugin
+import com.proxioid.app.plugins.icons.AdbEnhanceIcon
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 class AdbEnhancePlugin : Plugin {
     override val id: String = "adb_enhance"
     override val route: String = "plugin/adb"
-    override val name: String = "ADB 增强"
-    override val description: String = "无线 ADB 管理、配对码显示、端口配置"
-    override val icon: ImageVector = Icons.Default.Terminal
+    override val nameRes: Int = R.string.plugin_adb_name
+    override val descriptionRes: Int = R.string.plugin_adb_desc
+    override val icon: ImageVector = AdbEnhanceIcon
     override val version: String = "1.0.0"
 
     private val _isRunning = MutableStateFlow(false)

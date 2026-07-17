@@ -14,8 +14,10 @@ import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.proxioid.app.ProxioidApp
+import com.proxioid.app.R
 import com.proxioid.app.plugins.Plugin
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
@@ -41,7 +43,7 @@ fun PluginsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = "插件",
+                title = stringResource(R.string.plugins_list),
                 scrollBehavior = scrollBehavior
             )
         }
@@ -68,14 +70,17 @@ private fun PluginItem(
     plugin: Plugin,
     onClick: () -> Unit
 ) {
+    val name = stringResource(plugin.nameRes)
+    val description = stringResource(plugin.descriptionRes)
+
     BasicComponent(
-        title = plugin.name,
-        summary = plugin.description,
+        title = name,
+        summary = description,
         onClick = onClick,
         startAction = {
             Icon(
                 imageVector = plugin.icon,
-                contentDescription = plugin.name,
+                contentDescription = name,
                 modifier = Modifier.size(36.dp),
                 tint = MiuixTheme.colorScheme.primary
             )

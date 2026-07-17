@@ -1,5 +1,6 @@
 package com.proxioid.app.features.home
 
+import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,13 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.proxioid.app.ProxioidApp
+import com.proxioid.app.R
+import com.proxioid.app.plugins.icons.AddIcon
 import com.proxioid.app.ui.theme.StatusRunning
 import com.proxioid.app.ui.theme.StatusStopped
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Stop
+import com.proxioid.app.xposed.XposedStatus
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -41,6 +43,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun HomeScreen(
@@ -49,12 +54,14 @@ fun HomeScreen(
     viewModel: HomeViewModel = run {
         val context = LocalContext.current
         val app = context.applicationContext as ProxioidApp
-        HomeViewModel(app.container.pluginManager)
+        HomeViewModel(app as Application, app.container.pluginManager)
     }
 ) {
     val pluginCount by viewModel.pluginCount.collectAsState()
     val runningCount by viewModel.runningCount.collectAsState()
     val runningPlugins by viewModel.runningPlugins.collectAsState()
+    val hasRoot by viewModel.hasRoot.collectAsState()
+    val xposedInfo by viewModel.xposedInfo.collectAsState()
 
     val scrollBehavior = MiuixScrollBehavior(state = rememberTopAppBarState())
 
@@ -77,71 +84,153 @@ fun HomeScreen(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Stats Card — two stat items in a single card
+            // Module description card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.defaultColors()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    // Plugin count
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Extension,
+                            imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(20.dp),
                             tint = MiuixTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "$pluginCount",
-                            style = MiuixTheme.textStyles.title1,
+                            text = "Proxioid",
+                            style = MiuixTheme.textStyles.title3,
                             color = MiuixTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = "已安装",
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.home_description),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                }
+            }
+
+            // Stats Card — root / xposed / plugin count / running count
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.defaultColors()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    // Root & Xposed row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        StatusItem(
+                            label = "Root",
+                            value = if (hasRoot) stringResource(R.string.root_obtained) else stringResource(R.string.root_not_obtained),
+                            active = hasRoot,
+                            modifier = Modifier.weight(1f)
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier
+                                .height(48.dp)
+                                .width(1.dp)
+                                .padding(vertical = 4.dp),
+                            color = MiuixTheme.colorScheme.dividerLine
+                        )
+                        XposedStatusItem(
+                            info = xposedInfo,
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
-                    // Divider
                     HorizontalDivider(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .width(1.dp)
-                            .padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = 12.dp),
                         color = MiuixTheme.colorScheme.dividerLine
                     )
 
-                    // Running count
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
+                    // Plugin count & running count row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Extension,
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp),
+                                tint = MiuixTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "$pluginCount",
+                                style = MiuixTheme.textStyles.title1,
+                                color = MiuixTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.installed),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier
+                                .height(48.dp)
+                                .width(1.dp)
+                                .padding(vertical = 4.dp),
+                            color = MiuixTheme.colorScheme.dividerLine
+                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (runningCount > 0) MiuixIcons.Play else AddIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp),
+                                tint = if (runningCount > 0) StatusRunning else StatusStopped
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "$runningCount",
+                                style = MiuixTheme.textStyles.title1,
+                                color = if (runningCount > 0) StatusRunning else MiuixTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.running),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Xposed restart hint
+            if (xposedInfo?.state == XposedStatus.State.ENABLED_NOT_LOADED) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.defaultColors()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (runningCount > 0) MiuixIcons.Play else Icons.Default.Stop,
+                            imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                            tint = if (runningCount > 0) StatusRunning else StatusStopped
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "$runningCount",
-                            style = MiuixTheme.textStyles.title1,
-                            color = if (runningCount > 0) StatusRunning else MiuixTheme.colorScheme.onSurface
+                            modifier = Modifier.size(20.dp),
+                            tint = Color(0xFFFF9800)
                         )
                         Text(
-                            text = "运行中",
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            text = stringResource(R.string.restart_hint),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -155,7 +244,7 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "运行中的插件",
+                            text = stringResource(R.string.running_plugins),
                             style = MiuixTheme.textStyles.title3,
                             color = MiuixTheme.colorScheme.onSurface
                         )
@@ -175,12 +264,12 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = plugin.name,
+                                    text = stringResource(plugin.nameRes),
                                     style = MiuixTheme.textStyles.body1,
                                     color = MiuixTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "运行中",
+                                    text = stringResource(R.string.running),
                                     style = MiuixTheme.textStyles.footnote2,
                                     color = StatusRunning
                                 )
@@ -192,19 +281,70 @@ fun HomeScreen(
 
             // Quick access
             BasicComponent(
-                title = "查看所有插件",
-                summary = "管理和配置所有插件",
-                onClick = onNavigateToPlugins,
-                endActions = {
-                    Icon(
-                        imageVector = Icons.Default.Extension,
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.primary
-                    )
-                }
+                title = stringResource(R.string.view_all_plugins),
+                summary = stringResource(R.string.view_all_plugins_summary),
+                onClick = onNavigateToPlugins
             )
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+private fun StatusItem(
+    label: String,
+    value: String,
+    active: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            style = MiuixTheme.textStyles.body1,
+            color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun XposedStatusItem(
+    info: XposedStatus.Info?,
+    modifier: Modifier = Modifier
+) {
+    val label = "Xposed"
+    val (value, active) = when (info?.state) {
+        XposedStatus.State.ACTIVE -> stringResource(R.string.activated) to true
+        XposedStatus.State.ENABLED_NOT_LOADED -> stringResource(R.string.pending_restart) to false
+        XposedStatus.State.UNKNOWN, null -> stringResource(R.string.not_detected) to false
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            style = MiuixTheme.textStyles.body1,
+            color = when {
+                active -> MiuixTheme.colorScheme.primary
+                info?.state == XposedStatus.State.ENABLED_NOT_LOADED -> Color(0xFFFF9800)
+                else -> MiuixTheme.colorScheme.onSurface
+            }
+        )
     }
 }

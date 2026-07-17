@@ -35,7 +35,7 @@ class AppContainer(context: Context) {
     }
 
     val frpPlugin: FrpPlugin by lazy {
-        FrpPlugin()
+        FrpPlugin(frpService)
     }
 
     val nginxService: NginxService by lazy {
@@ -43,6 +43,6 @@ class AppContainer(context: Context) {
     }
 
     val nginxPlugin: NginxPlugin by lazy {
-        NginxPlugin()
+        NginxPlugin(nginxService)
     }
 }

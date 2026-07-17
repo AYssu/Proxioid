@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Proxioid</string>
+    <string name="xposed_module_name">Proxioid</string>
+    <string name="xposed_module_description">增强远程开发与测试工作流。将 Android 设备变为便携式网关，支持内网穿透、无线 ADB、服务暴露，实现本地服务的外网访问，突破局域网限制。</string>
+
+    <!-- Settings -->
+    <string name="settings">设置</string>
+    <string name="theme">主题</string>
+    <string name="light">浅色</string>
+    <string name="dark">深色</string>
+    <string name="language">语言</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="adb_port">ADB 端口</string>
+    <string name="adb_port_default">默认: 5555</string>
+    <string name="storage_permission">存储权限</string>
+    <string name="storage_granted">已授权</string>
+    <string name="storage_not_granted">未授权，无法读取设备存储</string>
+    <string name="authorize">授权</string>
+    <string name="background_protection">后台免杀</string>
+    <string name="background_whitelisted">已加入白名单</string>
+    <string name="background_not_whitelisted">未加入白名单，后台可能被系统杀死</string>
+    <string name="logs">日志</string>
+    <string name="logs_summary">查看应用运行日志</string>
+    <string name="about">关于</string>
+    <string name="version">v1.0.0</string>
+
+    <!-- Home -->
+    <string name="xposed">Xposed</string>
+    <string name="activated">已激活</string>
+    <string name="pending_restart">待重启</string>
+    <string name="not_detected">未检测</string>
+    <string name="root">Root</string>
+    <string name="plugins">插件</string>
+    <string name="running">运行中</string>
+    <string name="restart_hint">模块已启用但未生效，请在 LSPosed 中重启应用或重启手机</string>
+</resources>

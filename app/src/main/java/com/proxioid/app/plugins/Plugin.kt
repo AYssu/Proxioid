@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 interface Plugin {
     val id: String
     val route: String
-    val name: String
-    val description: String
+    val nameRes: Int
+    val descriptionRes: Int
     val icon: ImageVector
     val version: String
     val isRunning: StateFlow<Boolean>

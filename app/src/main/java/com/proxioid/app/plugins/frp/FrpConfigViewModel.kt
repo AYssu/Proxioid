@@ -116,7 +116,33 @@ class FrpConfigViewModel(
 
     fun updateEditingConfig(config: FrpConfig) {
         val entry = _editingConfig.value ?: return
-        _editingConfig.value = entry.copy(config = config)
+        val rawContent = frpService.generateToml(config)
+        _editingConfig.value = entry.copy(config = config, rawContent = rawContent)
+    }
+
+    fun switchConfigMode(mode: String) {
+        val entry = _editingConfig.value ?: return
+        if (mode == entry.configMode) return
+
+        if (mode == "visual") {
+            // File → Visual: parse raw content back to structured fields
+            val config = if (entry.rawContent.isNotBlank()) {
+                frpService.parseConfig(entry.rawContent)
+            } else {
+                entry.config
+            }
+            val rawContent = frpService.generateToml(config)
+            _editingConfig.value = entry.copy(configMode = mode, config = config, rawContent = rawContent)
+        } else {
+            // Visual → File: generate raw content from current fields
+            val rawContent = frpService.generateToml(entry.config)
+            _editingConfig.value = entry.copy(configMode = mode, rawContent = rawContent)
+        }
+    }
+
+    fun updateRawContent(content: String) {
+        val entry = _editingConfig.value ?: return
+        _editingConfig.value = entry.copy(rawContent = content)
     }
 
     // ─── Binary ───────────────────────────────────────────────
